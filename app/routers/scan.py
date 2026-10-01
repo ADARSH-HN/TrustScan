@@ -1,6 +1,7 @@
 import hashlib
 from typing import Optional, Union
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
+from starlette.datastructures import UploadFile as StarletteUploadFile
 from app import config
 from app.schemas import ScanResponse
 from app.services import analyzer, provenance
@@ -31,7 +32,10 @@ async def scan(
     file: Union[UploadFile, str, None] = File(None),
 ):
     file_bytes, mime = None, None
-    if isinstance(file, UploadFile) and file.filename:
+
+    # Real uploads are Starlette's UploadFile (FastAPI's UploadFile is a subclass of it),
+    # so check against the Starlette class or genuine uploads get ignored.
+    if isinstance(file, StarletteUploadFile) and file.filename:
         mime = file.content_type
         if mime not in config.ALLOWED_MIME:
             raise HTTPException(415, f"Unsupported file type: {mime}")
